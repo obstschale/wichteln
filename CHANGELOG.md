@@ -2,6 +2,13 @@
 
 <!-- CHANGELOGGER -->
 
+## [v1.5.0] - 2026-12-23
+
+### New feature (1 change)
+
+- Group admins can now view who drew whom in the participant list after the draw
+
+
 ## [v1.4.3] - 2026-11-11
 
 ### Bug fix (1 change)
