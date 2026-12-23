@@ -36,16 +36,19 @@ class FrontendController extends Controller
         $buddyId = $user->groups()->whereKey($group->id)->value('group_user.buddy_id');
         $buddy = $group->users->find($buddyId);
 
-        return view('web.wichtelgroup.view')->with([
-            'userId' => Auth::user()->id,
-            'group' => $group,
-            'isAdmin' => $user->can('viewAssignments', $group),
-            'buddy' => $buddy
-                ? json_encode([
-                    'name' => $buddy->name,
-                    'wishlist' => $buddy->pivot->wishlist,
-                ], JSON_THROW_ON_ERROR) : '{}',
-        ]);
+        return response()
+            ->view('web.wichtelgroup.view', [
+                'userId' => Auth::user()->id,
+                'group' => $group,
+                'isAdmin' => $user->can('viewAssignments', $group),
+                'buddy' => $buddy
+                    ? json_encode([
+                        'name' => $buddy->name,
+                        'wishlist' => $buddy->pivot->wishlist,
+                    ], JSON_THROW_ON_ERROR) : '{}',
+            ])
+            ->header('Cache-Control', 'private, no-store')
+            ->header('Referrer-Policy', 'no-referrer');
     }
 
     public function imprint()

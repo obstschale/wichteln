@@ -85,6 +85,43 @@ class DrawAssignmentsTest extends TestCase
         $this->getJson($this->endpoint())->assertConflict()->assertDontSee('"giver"', false);
     }
 
+    public function testSelfAssignmentIsRejected(): void
+    {
+        $this->admin->saveBuddy($this->group, $this->admin->id);
+        $this->member->saveBuddy($this->group, $this->recipient->id);
+        $this->recipient->saveBuddy($this->group, $this->member->id);
+
+        $this
+            ->actingAs($this->admin, 'api')
+            ->getJson($this->endpoint())
+            ->assertConflict()
+            ->assertDontSee('"giver"', false);
+    }
+
+    public function testDuplicateRecipientsAreRejected(): void
+    {
+        $this->admin->saveBuddy($this->group, $this->member->id);
+        $this->member->saveBuddy($this->group, $this->admin->id);
+        $this->recipient->saveBuddy($this->group, $this->admin->id);
+
+        $this
+            ->actingAs($this->admin, 'api')
+            ->getJson($this->endpoint())
+            ->assertConflict()
+            ->assertDontSee('"giver"', false);
+    }
+
+    public function testFewerThanThreeApprovedParticipantsAreRejected(): void
+    {
+        $this->recipient->saveStatus($this->group, 'declined');
+
+        $this
+            ->actingAs($this->admin, 'api')
+            ->getJson($this->endpoint())
+            ->assertConflict()
+            ->assertDontSee('"giver"', false);
+    }
+
     public function testGroupPageContainsOnlyTheViewersGroupSpecificAssignment(): void
     {
         $this->withoutVite();
@@ -98,6 +135,18 @@ class DrawAssignmentsTest extends TestCase
                 json_decode($response->viewData('buddy'), true, flags: JSON_THROW_ON_ERROR),
             );
         }
+    }
+
+    public function testGroupPagePreventsSharedCachingAndReferrerLeak(): void
+    {
+        $this->withoutVite();
+
+        $response = $this->get("/wichtelgroup/{$this->group->id}?token={$this->admin->api_token}");
+
+        $response
+            ->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertHeader('Referrer-Policy', 'no-referrer');
     }
 
     public function testGeneralMemberResponsesOmitAssignments(): void
